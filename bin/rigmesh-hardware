@@ -1,0 +1,32 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+foreach ([__DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../autoload.php'] as $autoload) {
+    if (is_file($autoload)) {
+        require $autoload;
+        break;
+    }
+}
+
+use React\EventLoop\Loop;
+use Valgorithms\Rigmesh\Hardware\Backend\PhpCpuBackend;
+use Valgorithms\Rigmesh\Hardware\HardwareRegistry;
+use Valgorithms\Rigmesh\Protocol\Enum\OsEnvironment;
+
+$osEnv = match (PHP_OS_FAMILY) {
+    'Windows' => OsEnvironment::Windows,
+    'Darwin' => OsEnvironment::MacOs,
+    'Linux' => (is_readable('/proc/version') && stripos((string) file_get_contents('/proc/version'), 'microsoft') !== false)
+        ? OsEnvironment::Wsl2
+        : OsEnvironment::LinuxNative,
+    default => OsEnvironment::Unknown,
+};
+
+$registry = new HardwareRegistry([new PhpCpuBackend($osEnv)]);
+$registry->inventoryReport($osEnv)->then(static function (array $report): void {
+    echo json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+});
+
+Loop::run();
