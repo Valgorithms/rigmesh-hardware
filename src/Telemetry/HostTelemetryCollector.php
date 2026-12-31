@@ -809,7 +809,7 @@ final class HostTelemetryCollector
 
     private static function readFileIfReadable(string $path): ?string
     {
-        if (!is_readable($path)) {
+        if (!is_file($path)) {
             return null;
         }
 
